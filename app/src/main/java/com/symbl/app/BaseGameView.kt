@@ -112,6 +112,8 @@ abstract class BaseGameView(
     private val speakRect = RectF()
     private val replayRect = RectF()
     private val homeRect = RectF()
+    private val levelMinusRect = RectF()
+    private val levelPlusRect = RectF()
 
     init {
         isClickable = true
@@ -208,9 +210,22 @@ abstract class BaseGameView(
         var y = h * 0.52f
         for (line in lines) { canvas.textCentered(line, cx, y, ins); y += dp(26f) }
 
-        // level chip, below the instruction text
-        val chip = textPaint(accentDeep, dp(15f))
-        canvas.textCentered("LEVEL $level", cx, y + dp(14f), chip)
+        // level stepper, below the instruction text: − LEVEL n +
+        val chipY = y + dp(18f)
+        val chip = textPaint(accentDeep, dp(16f))
+        canvas.textCentered("LEVEL $level", cx, chipY, chip)
+        levelMinusRect.set(cx - dp(110f), chipY - dp(22f), cx - dp(66f), chipY + dp(22f))
+        levelPlusRect.set(cx + dp(66f), chipY - dp(22f), cx + dp(110f), chipY + dp(22f))
+        val minusOn = level > 1
+        val plusOn = level < 12
+        canvas.drawCircle(levelMinusRect.centerX(), chipY, dp(18f),
+            fillPaint(Ui.withAlpha(accent, if (minusOn) 40 else 14)))
+        canvas.drawCircle(levelPlusRect.centerX(), chipY, dp(18f),
+            fillPaint(Ui.withAlpha(accent, if (plusOn) 40 else 14)))
+        canvas.textCentered("−", levelMinusRect.centerX(), chipY,
+            textPaint(if (minusOn) accentDeep else Ui.withAlpha(Ui.INK, 60), dp(24f)))
+        canvas.textCentered("+", levelPlusRect.centerX(), chipY,
+            textPaint(if (plusOn) accentDeep else Ui.withAlpha(Ui.INK, 60), dp(24f)))
 
         // play button
         playRect.set(cx - dp(64f), h * 0.71f, cx + dp(64f), h * 0.71f + dp(64f))
@@ -313,6 +328,12 @@ abstract class BaseGameView(
                     if (hit(playRect, e)) { beginSession(); return true }
                     if (hit(speakRect, e)) { Speaker.say(instruction()); return true }
                     if (hit(backRect, e)) { exit(); return true }
+                    if (hit(levelMinusRect, e) && level > 1) {
+                        level--; Store.setLevel(gameId, level); Sfx.tick(); return true
+                    }
+                    if (hit(levelPlusRect, e) && level < 12) {
+                        level++; Store.setLevel(gameId, level); Sfx.tick(); return true
+                    }
                 }
             }
             Phase.PLAYING -> {

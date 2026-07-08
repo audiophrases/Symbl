@@ -32,7 +32,7 @@ class MathSprintView(context: Context) : BaseGameView(context, "sprint", Ui.NUMB
     private val optRects = Array(4) { RectF() }
 
     override fun startTrial() {
-        if (question.isEmpty()) rung = (level - 1).coerceIn(0, 3)
+        if (trialIndex == 0) rung = (level - 1).coerceIn(0, 5)
         generate()
     }
 
