@@ -65,7 +65,7 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 prompt = if (kind == Kind.FIRST) "Which letter starts it?" else "Which letter ends it?"
                 Speaker.say(word)
                 Speaker.pause(400)
-                Speaker.sayQueued(word, rate = 0.6f)
+                Speaker.sayQueued(word, rate = Speaker.RATE_SLOW)
             }
             Kind.RHYME -> {
                 val t = WordBank.rhymeTrial(used) ?: run { kind = Kind.FIRST; startTrial(); return }
@@ -87,7 +87,7 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 prompt = "Drum the beats you hear!"
                 Speaker.say(word)
                 Speaker.pause(400)
-                Speaker.sayQueued(word, rate = 0.55f)
+                Speaker.sayQueued(word, rate = Speaker.RATE_SLOW)
             }
             Kind.BLEND -> {
                 val (t, opts) = WordBank.blendTrial(hardMode = level >= 7)
@@ -95,19 +95,19 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 wordOpts = opts
                 targetWordIdx = opts.indexOf(t)
                 prompt = "Which word did you hear?"
-                Speaker.say(word, rate = 0.35f)
+                Speaker.say(word, rate = Speaker.RATE_STRETCH)
             }
         }
     }
 
     private fun sayAgain() {
         when (kind) {
-            Kind.BLEND -> Speaker.say(word, rate = 0.35f)
+            Kind.BLEND -> Speaker.say(word, rate = Speaker.RATE_STRETCH)
             Kind.RHYME -> {
                 Speaker.say("Which word rhymes with $word?")
                 for (o in wordOpts) { Speaker.pause(350); Speaker.sayQueued(o) }
             }
-            else -> { Speaker.say(word); Speaker.pause(350); Speaker.sayQueued(word, rate = 0.6f) }
+            else -> { Speaker.say(word); Speaker.pause(350); Speaker.sayQueued(word, rate = Speaker.RATE_SLOW) }
         }
     }
 

@@ -28,6 +28,7 @@ class MirrorMatchView(context: Context) : BaseGameView(context, "mirror", Ui.LET
     private var windowMs = 4000L
     private var armed = false          // must return to level before tilting an answer
     private var slideX = 0f            // visual slide of the letter with tilt
+    private var hintSpoken = false     // letter name is spoken only as a hint / correction
 
     private val letterPaint = textPaint(Ui.INK, dp(190f), Ui.heavy, 0f)
     private val zonePaint = fillPaint(Ui.withAlpha(Ui.LETTERS, 30))
@@ -46,7 +47,7 @@ class MirrorMatchView(context: Context) : BaseGameView(context, "mirror", Ui.LET
         deadline = System.currentTimeMillis() + windowMs
         armed = abs(rollDeg) < 10f
         slideX = 0f
-        if (level <= 2) Speaker.say(letter.toString(), flush = true)
+        hintSpoken = false
     }
 
     override fun update(dt: Float) {
@@ -57,8 +58,13 @@ class MirrorMatchView(context: Context) : BaseGameView(context, "mirror", Ui.LET
             answer(right = rollDeg > 0)
             return
         }
-        if (System.currentTimeMillis() > deadline) {
-            Speaker.say(letter.toString())
+        val remaining = deadline - System.currentTimeMillis()
+        // struggling on this one? speak the letter name once as a hint
+        if (!hintSpoken && remaining < windowMs * 0.35f) {
+            hintSpoken = true
+            Speaker.say(letter.toString(), Speaker.RATE_LETTER)
+        }
+        if (remaining <= 0) {
             finishTrial(false, showMs = 900)
         }
     }
@@ -75,7 +81,8 @@ class MirrorMatchView(context: Context) : BaseGameView(context, "mirror", Ui.LET
         val correct = (letter in bellyRight) == right
         val remaining = (deadline - System.currentTimeMillis()).coerceAtLeast(0)
         val speedBonus = (5f * remaining / windowMs).toInt()
-        Speaker.say(letter.toString())
+        // speak only to correct a miss; correct answers get the chime, no chatter
+        if (!correct) Speaker.say(letter.toString(), Speaker.RATE_LETTER)
         finishTrial(correct, if (correct) 10 + speedBonus else 0, showMs = 800)
     }
 

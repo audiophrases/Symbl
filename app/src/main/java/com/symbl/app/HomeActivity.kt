@@ -51,6 +51,36 @@ class HomeActivity : Activity() {
                     2 -> Store.voice = checked
                 }
             }
+            .setNeutralButton("Voice…") { _, _ -> openVoicePicker() }
+            .setPositiveButton("Done", null)
+            .show()
+    }
+
+    private fun openVoicePicker() {
+        val voices = Speaker.availableVoices().take(10)
+        if (voices.isEmpty()) {
+            AlertDialog.Builder(this)
+                .setTitle("Voice")
+                .setMessage("No voices found. Install \"Speech Services by Google\" from the Play Store for the best voices.")
+                .setPositiveButton("OK", null)
+                .show()
+            return
+        }
+        val labels = voices.mapIndexed { i, v ->
+            val quality = when {
+                v.quality >= 400 -> "natural"
+                v.quality >= 300 -> "good"
+                else -> "basic"
+            }
+            val net = if (v.isNetworkConnectionRequired) " · needs internet" else ""
+            "Voice ${i + 1} · ${v.locale.toLanguageTag()} · $quality$net"
+        }.toTypedArray()
+        val current = voices.indexOfFirst { it.name == Speaker.currentVoiceName() }
+        AlertDialog.Builder(this)
+            .setTitle("Pick a voice (tap to preview)")
+            .setSingleChoiceItems(labels, current) { _, which ->
+                Speaker.useVoice(voices[which])
+            }
             .setPositiveButton("Done", null)
             .show()
     }

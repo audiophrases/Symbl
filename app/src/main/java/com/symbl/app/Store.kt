@@ -83,4 +83,8 @@ object Store {
     var voice: Boolean
         get() = sp.getBoolean("set_voice", true)
         set(v) = sp.edit().putBoolean("set_voice", v).apply()
+
+    var voiceName: String?
+        get() = sp.getString("set_voice_name", null)
+        set(v) = sp.edit().putString("set_voice_name", v).apply()
 }
