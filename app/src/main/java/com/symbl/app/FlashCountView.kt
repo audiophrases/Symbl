@@ -14,11 +14,13 @@ import kotlin.random.Random
  */
 class FlashCountView(context: Context) : BaseGameView(context, "flash", Ui.NUMBERS, Ui.NUMBERS_DEEP) {
 
-    override val title = "Flash Count"
+    override val title get() = L.t("Flash Count", "Compta Llampec")
     override val totalTrials = 14
 
-    override fun instruction() =
-        "Dots flash for a moment, then hide. Tap how many you saw. Learn to SEE the number, not count it!"
+    override fun instruction() = L.t(
+        "Dots flash for a moment, then hide. Tap how many you saw. Learn to SEE the number, not count it!",
+        "Els punts apareixen un instant i s'amaguen. Toca quants n'has vist. Aprèn a VEURE el nombre, no a comptar-lo!"
+    )
 
     private var count = 3
     private var dots = listOf<Pair<Float, Float>>()   // normalized 0..1 in panel
@@ -102,7 +104,7 @@ class FlashCountView(context: Context) : BaseGameView(context, "flash", Ui.NUMBE
         if (!flashed()) {
             drawDots(canvas)
         } else {
-            canvas.textCentered("How many?", panel.centerX(), panel.centerY(),
+            canvas.textCentered(L.t("How many?", "Quants?"), panel.centerX(), panel.centerY(),
                 textPaint(Ui.INK_SOFT, dp(26f)))
         }
         drawKeys(canvas, enabled = flashed())

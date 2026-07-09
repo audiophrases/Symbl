@@ -14,12 +14,14 @@ import kotlin.random.Random
  */
 class MathSprintView(context: Context) : BaseGameView(context, "sprint", Ui.NUMBERS, Ui.NUMBERS_DEEP) {
 
-    override val title = "Math Sprint"
+    override val title get() = L.t("Math Sprint", "Esprint de Càlcul")
     override val timedMode = true
     override val sessionMs = 60_000L
 
-    override fun instruction() =
-        "60 seconds. Solve as many as you can. Answer streaks build combos worth double and triple points!"
+    override fun instruction() = L.t(
+        "60 seconds. Solve as many as you can. Answer streaks build combos worth double and triple points!",
+        "60 segons. Resol-ne tants com puguis. Les ratxes d'encerts fan combos que valen el doble i el triple!"
+    )
 
     private var question = ""
     private var answerVal = 0

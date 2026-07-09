@@ -14,12 +14,14 @@ import kotlin.random.Random
  */
 class GlyphRainView(context: Context) : BaseGameView(context, "rain", Ui.LETTERS, Ui.LETTERS_DEEP) {
 
-    override val title = "Glyph Rain"
+    override val title get() = L.t("Glyph Rain", "Pluja de Lletres")
     override val timedMode = true
     override val sessionMs = 55_000L
 
-    override fun instruction() =
-        "One target letter. Its mirror twins rain down with it. Tap ONLY the target — fast eyes win!"
+    override fun instruction() = L.t(
+        "One target letter. Its mirror twins rain down with it. Tap ONLY the target — fast eyes win!",
+        "Una lletra objectiu. Les seves bessones mirall cauen amb ella. Toca NOMÉS l'objectiu — guanyen els ulls ràpids!"
+    )
 
     private class Drop(var x: Float, var y: Float, var speed: Float, val c: Char) {
         var alive = true
@@ -40,7 +42,7 @@ class GlyphRainView(context: Context) : BaseGameView(context, "rain", Ui.LETTERS
         elapsed = 0f
         spawnIn = 0.3f
         hits = 0; misses = 0; falseTaps = 0
-        Speaker.say("Tap every $target")
+        Speaker.say(L.t("Tap every $target", "Toca cada $target"))
     }
 
     override fun sessionQuality(): Float {
@@ -122,7 +124,7 @@ class GlyphRainView(context: Context) : BaseGameView(context, "rain", Ui.LETTERS
 
         // mask the header band so drops slide in underneath it
         canvas.drawRect(0f, 0f, w, contentTop() + dp(66f), fillPaint(Ui.BG))
-        canvas.textCentered("tap every", w / 2f - dp(50f), contentTop() + dp(42f), softText)
+        canvas.textCentered(L.t("tap every", "toca cada"), w / 2f - dp(50f), contentTop() + dp(42f), softText)
         canvas.drawCircle(w / 2f + dp(36f), contentTop() + dp(38f), dp(26f), fillPaint(Ui.withAlpha(Ui.LETTERS, 40)))
         canvas.textCentered(target.toString(), w / 2f + dp(36f), contentTop() + dp(38f),
             textPaint(Ui.LETTERS_DEEP, dp(34f)))

@@ -16,11 +16,13 @@ import kotlin.random.Random
  */
 class DotDuelView(context: Context) : BaseGameView(context, "dots", Ui.NUMBERS, Ui.NUMBERS_DEEP) {
 
-    override val title = "Dot Duel"
+    override val title get() = L.t("Dot Duel", "Duel de Punts")
     override val totalTrials = 14
 
-    override fun instruction() =
-        "Two clouds of dots appear. Tap the side that has MORE dots. Trust your eyes — no counting time!"
+    override fun instruction() = L.t(
+        "Two clouds of dots appear. Tap the side that has MORE dots. Trust your eyes — no counting time!",
+        "Apareixen dos núvols de punts. Toca el costat que en té MÉS. Confia en els ulls — no hi ha temps per comptar!"
+    )
 
     private class Dot(val x: Float, val y: Float, val r: Float)
 
@@ -108,7 +110,7 @@ class DotDuelView(context: Context) : BaseGameView(context, "dots", Ui.NUMBERS, 
 
     override fun drawTrial(canvas: Canvas) {
         if (panelL.width() <= 0f) layoutPanels()
-        canvas.textCentered("Which side has MORE?", width / 2f, contentTop() + dp(34f),
+        canvas.textCentered(L.t("Which side has MORE?", "Quin costat en té MÉS?"), width / 2f, contentTop() + dp(34f),
             textPaint(Ui.INK, dp(21f)))
         drawPanel(canvas, panelL, leftDots, Ui.NUMBERS)
         drawPanel(canvas, panelR, rightDots, Ui.PURPLE)
@@ -129,7 +131,7 @@ class DotDuelView(context: Context) : BaseGameView(context, "dots", Ui.NUMBERS, 
     override fun drawFeedback(canvas: Canvas) {
         drawPanel(canvas, panelL, leftDots, Ui.NUMBERS)
         drawPanel(canvas, panelR, rightDots, Ui.PURPLE)
-        canvas.textCentered("Which side has MORE?", width / 2f, contentTop() + dp(34f),
+        canvas.textCentered(L.t("Which side has MORE?", "Quin costat en té MÉS?"), width / 2f, contentTop() + dp(34f),
             textPaint(Ui.INK, dp(21f)))
         val big = textPaint(Ui.INK, dp(42f))
         canvas.textCentered("$leftCount", panelL.centerX(), panelL.bottom + dp(6f) - dp(28f), big)

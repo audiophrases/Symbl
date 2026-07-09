@@ -80,10 +80,16 @@ object LetterStrokes {
     )
 
     /** Words spoken when a glyph starts ("b — as in ball"). */
-    val exampleWord: Map<Char, String> = mapOf(
+    private val exampleWordEn: Map<Char, String> = mapOf(
         'b' to "ball", 'd' to "dog", 'p' to "pig", 'q' to "queen", 'm' to "moon",
         'n' to "nose", 'u' to "umbrella", 's' to "sun", 'z' to "zebra", 'a' to "apple", 'e' to "egg"
     )
+    private val exampleWordCa: Map<Char, String> = mapOf(
+        'b' to "bola", 'd' to "dit", 'p' to "peix", 'q' to "quatre", 'm' to "mà",
+        'n' to "nas", 'u' to "ull", 's' to "sol", 'z' to "zebra", 'a' to "avió", 'e' to "elefant"
+    )
+
+    fun exampleFor(c: Char): String? = (if (L.ca) exampleWordCa else exampleWordEn)[c]
 
     fun poolForLevel(level: Int): List<Char> = when {
         level <= 1 -> listOf('b', 'd')

@@ -4,3 +4,7 @@ local.properties
 .idea/
 *.iml
 .kotlin/
+.codegraph/
+.vscode/
+hs_err_pid*.log
+replay_pid*.log

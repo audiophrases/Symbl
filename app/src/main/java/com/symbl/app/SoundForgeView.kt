@@ -16,11 +16,13 @@ import kotlin.random.Random
  */
 class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTERS, Ui.LETTERS_DEEP) {
 
-    override val title = "Sound Forge"
+    override val title get() = L.t("Sound Forge", "Farga de Sons")
     override val totalTrials = 12
 
-    override fun instruction() =
-        "Listen closely. Match sounds to letters, find rhymes, drum the beats in words, and catch stretched-out words."
+    override fun instruction() = L.t(
+        "Listen closely. Match sounds to letters, find rhymes, drum the beats in words, and catch stretched-out words.",
+        "Escolta bé. Relaciona sons amb lletres, troba rimes, toca el tambor per cada síl·laba i encerta paraules allargades."
+    )
 
     private enum class Kind { FIRST, LAST, RHYME, SYLLABLE, BLEND }
 
@@ -62,7 +64,8 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 word = w.text
                 targetLetter = if (kind == Kind.FIRST) word.first() else word.last()
                 letterOpts = WordBank.letterOptions(targetLetter)
-                prompt = if (kind == Kind.FIRST) "Which letter starts it?" else "Which letter ends it?"
+                prompt = if (kind == Kind.FIRST) L.t("Which letter starts it?", "Amb quina lletra comença?")
+                         else L.t("Which letter ends it?", "Amb quina lletra acaba?")
                 Speaker.say(word)
                 Speaker.pause(400)
                 Speaker.sayQueued(word, rate = Speaker.RATE_SLOW)
@@ -74,8 +77,8 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 val opts = (listOf(t.second) + t.third).shuffled()
                 wordOpts = opts.map { it.text }
                 targetWordIdx = wordOpts.indexOf(t.second.text)
-                prompt = "Which one rhymes with “$word”?"
-                Speaker.say("Which word rhymes with $word?")
+                prompt = L.t("Which one rhymes with “$word”?", "Quina rima amb «$word»?")
+                Speaker.say(L.t("Which word rhymes with $word?", "Quina paraula rima amb $word?"))
                 for (o in wordOpts) { Speaker.pause(350); Speaker.sayQueued(o) }
             }
             Kind.SYLLABLE -> {
@@ -84,7 +87,7 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 used.add(w.text)
                 word = w.text
                 syllTarget = w.syllables
-                prompt = "Drum the beats you hear!"
+                prompt = L.t("Drum the beats you hear!", "Toca el tambor per cada síl·laba!")
                 Speaker.say(word)
                 Speaker.pause(400)
                 Speaker.sayQueued(word, rate = Speaker.RATE_SLOW)
@@ -94,7 +97,7 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 word = t
                 wordOpts = opts
                 targetWordIdx = opts.indexOf(t)
-                prompt = "Which word did you hear?"
+                prompt = L.t("Which word did you hear?", "Quina paraula has sentit?")
                 Speaker.say(word, rate = Speaker.RATE_STRETCH)
             }
         }
@@ -104,7 +107,7 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
         when (kind) {
             Kind.BLEND -> Speaker.say(word, rate = Speaker.RATE_STRETCH)
             Kind.RHYME -> {
-                Speaker.say("Which word rhymes with $word?")
+                Speaker.say(L.t("Which word rhymes with $word?", "Quina paraula rima amb $word?"))
                 for (o in wordOpts) { Speaker.pause(350); Speaker.sayQueued(o) }
             }
             else -> { Speaker.say(word); Speaker.pause(350); Speaker.sayQueued(word, rate = Speaker.RATE_SLOW) }
@@ -124,7 +127,10 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 for (i in letterOpts.indices) {
                     if (hit(tiles[i], e)) {
                         val correct = letterOpts[i] == targetLetter
-                        Speaker.say("$word. ${if (kind == Kind.FIRST) "Starts" else "Ends"} with ${targetLetter.uppercaseChar()}")
+                        val up = targetLetter.uppercaseChar()
+                        Speaker.say(
+                            if (kind == Kind.FIRST) L.t("$word. Starts with $up", "$word. Comença amb $up")
+                            else L.t("$word. Ends with $up", "$word. Acaba amb $up"))
                         finishTrial(correct, if (correct) 10 else 0, showMs = 1300)
                         return true
                     }
@@ -134,7 +140,8 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 for (i in wordOpts.indices) {
                     if (hit(tiles[i], e)) {
                         val correct = i == targetWordIdx
-                        if (kind == Kind.RHYME) Speaker.say("$word rhymes with ${wordOpts[targetWordIdx]}")
+                        if (kind == Kind.RHYME) Speaker.say(
+                            L.t("$word rhymes with ${wordOpts[targetWordIdx]}", "$word rima amb ${wordOpts[targetWordIdx]}"))
                         else Speaker.say(word)
                         finishTrial(correct, if (correct) 10 + level else 0, showMs = 1300)
                         return true
@@ -151,7 +158,9 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
                 }
                 if (hit(checkRect, e) && drumTaps > 0) {
                     val correct = drumTaps == syllTarget
-                    Speaker.say("$word has $syllTarget ${if (syllTarget == 1) "beat" else "beats"}")
+                    Speaker.say(L.t(
+                        "$word has $syllTarget ${if (syllTarget == 1) "beat" else "beats"}",
+                        "$word té $syllTarget ${if (syllTarget == 1) "síl·laba" else "síl·labes"}"))
                     finishTrial(correct, if (correct) 12 else 0, showMs = 1400)
                     return true
                 }
@@ -170,7 +179,8 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
         canvas.drawCircle(speakBtn.centerX(), speakBtn.centerY(), dp(52f), fillPaint(Ui.withAlpha(Ui.LETTERS, 36)))
         canvas.drawCircle(speakBtn.centerX(), speakBtn.centerY(), dp(42f), fillPaint(Ui.LETTERS))
         canvas.textCentered("🔊", speakBtn.centerX(), speakBtn.centerY(), textPaint(0xFFFFFFFF.toInt(), dp(30f)))
-        canvas.textCentered("tap to hear again", w / 2f, speakBtn.bottom + dp(24f), softText)
+        canvas.textCentered(L.t("tap to hear again", "toca per tornar-ho a sentir"),
+            w / 2f, speakBtn.bottom + dp(24f), softText)
 
         when (kind) {
             Kind.FIRST, Kind.LAST -> {
@@ -219,13 +229,13 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
         drumRect.set(w / 2f - dp(100f), cy - dp(100f), w / 2f + dp(100f), cy + dp(100f))
         canvas.drawCircle(w / 2f, cy, r + dp(14f), fillPaint(Ui.withAlpha(Ui.LETTERS, 30)))
         canvas.drawCircle(w / 2f, cy, r, fillPaint(Ui.mix(Ui.LETTERS, 0xFFFFFFFF.toInt(), drumPulse * 0.35f)))
-        canvas.textCentered(if (drumTaps == 0) "tap!" else "$drumTaps",
+        canvas.textCentered(if (drumTaps == 0) L.t("tap!", "toca!") else "$drumTaps",
             w / 2f, cy, textPaint(0xFFFFFFFF.toInt(), dp(44f)))
 
         checkRect.set(w / 2f - dp(70f), h - dp(130f), w / 2f + dp(70f), h - dp(66f))
         val enabled = drumTaps > 0
         canvas.card(checkRect, dp(32f), fillPaint(if (enabled) Ui.GOOD else Ui.withAlpha(Ui.INK, 30)), if (enabled) dp(4f) else 0f)
-        canvas.textCentered("✓ done", checkRect.centerX(), checkRect.centerY(), textPaint(0xFFFFFFFF.toInt(), dp(21f)))
+        canvas.textCentered(L.t("✓ done", "✓ fet"), checkRect.centerX(), checkRect.centerY(), textPaint(0xFFFFFFFF.toInt(), dp(21f)))
     }
 
     override fun drawFeedback(canvas: Canvas) {
@@ -237,8 +247,8 @@ class SoundForgeView(context: Context) : BaseGameView(context, "sound", Ui.LETTE
             canvas.textCentered(label, w / 2f, speakBtn.bottom + dp(64f),
                 textPaint(Ui.LETTERS_DEEP, dp(30f), Ui.heavy, 0.14f))
         } else if (kind == Kind.SYLLABLE) {
-            canvas.textCentered("$syllTarget beats", w / 2f, speakBtn.bottom + dp(100f),
-                textPaint(Ui.LETTERS_DEEP, dp(26f)))
+            canvas.textCentered(L.t("$syllTarget beats", "$syllTarget síl·labes"),
+                w / 2f, speakBtn.bottom + dp(100f), textPaint(Ui.LETTERS_DEEP, dp(26f)))
         }
     }
 }

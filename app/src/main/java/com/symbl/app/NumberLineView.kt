@@ -18,12 +18,14 @@ import kotlin.random.Random
  */
 class NumberLineView(context: Context) : BaseGameView(context, "line", Ui.NUMBERS, Ui.NUMBERS_DEEP) {
 
-    override val title = "Number Line"
+    override val title get() = L.t("Number Line", "Recta Numèrica")
     override val totalTrials = 10
     override val wantsTilt = true
 
-    override fun instruction() =
-        "Tilt the phone to roll the marble along the line. Park it where the number lives, then hold still to lock it in. You can also drag the marble."
+    override fun instruction() = L.t(
+        "Tilt the phone to roll the marble along the line. Park it where the number lives, then hold still to lock it in. You can also drag the marble.",
+        "Inclina el mòbil per fer rodar la bola per la recta. Aparca-la on viu el nombre i queda't quiet per fixar-la. També pots arrossegar la bola."
+    )
 
     private var rangeMax = 10
     private var target = 5
@@ -32,6 +34,7 @@ class NumberLineView(context: Context) : BaseGameView(context, "line", Ui.NUMBER
     private var lockMs = 0f
     private var locked = false
     private var dragging = false
+    private var hasMoved = false    // the marble must travel before "holding still" can lock
     private var err = 0f
     private var wobble = 0f
 
@@ -52,7 +55,8 @@ class NumberLineView(context: Context) : BaseGameView(context, "line", Ui.NUMBER
         lockMs = 0f
         locked = false
         dragging = false
-        Speaker.say("Find $target")
+        hasMoved = false
+        Speaker.say(L.t("Find $target", "Troba el $target"))
     }
 
     override fun update(dt: Float) {
@@ -66,8 +70,10 @@ class NumberLineView(context: Context) : BaseGameView(context, "line", Ui.NUMBER
             if (pos < 0f) { pos = 0f; vel = -vel * 0.3f }
             if (pos > 1f) { pos = 1f; vel = -vel * 0.3f }
         }
-        // lock when nearly still and phone near flat
-        val still = abs(vel) < 0.02f && abs(rollDeg) < 6f && !dragging
+        // parking only counts after the marble has actually been moved:
+        // a still phone at trial start must not lock in the centre by default
+        if (dragging || abs(vel) > 0.05f) hasMoved = true
+        val still = hasMoved && abs(vel) < 0.02f && abs(rollDeg) < 6f && !dragging
         lockMs = if (still) lockMs + dt * 1000f else 0f
         if (lockMs >= 850f) {
             locked = true
@@ -109,7 +115,7 @@ class NumberLineView(context: Context) : BaseGameView(context, "line", Ui.NUMBER
         val w = width.toFloat()
 
         // target
-        canvas.textCentered("Find", w / 2f, contentTop() + dp(52f), softText)
+        canvas.textCentered(L.t("Find", "Troba"), w / 2f, contentTop() + dp(52f), softText)
         canvas.textCentered("$target", w / 2f, contentTop() + dp(120f), textPaint(Ui.INK, dp(72f)))
 
         drawLine(canvas)
@@ -127,7 +133,9 @@ class NumberLineView(context: Context) : BaseGameView(context, "line", Ui.NUMBER
             canvas.drawArc(RectF(mx - r, lineY - r, mx + r, lineY + r), -90f, 360f * frac, false, p)
         }
 
-        canvas.textCentered("hold still to lock in", w / 2f, height - dp(52f), softText)
+        val hint = if (!hasMoved) L.t("roll the marble to the number", "fes rodar la bola fins al nombre")
+                   else L.t("hold still to lock in", "queda't quiet per fixar-la")
+        canvas.textCentered(hint, w / 2f, height - dp(52f), softText)
     }
 
     private fun drawLine(canvas: Canvas) {
@@ -181,10 +189,10 @@ class NumberLineView(context: Context) : BaseGameView(context, "line", Ui.NUMBER
 
         val pct = (err * 100).roundToInt()
         val msg = when {
-            err <= 0.02f -> "Bullseye!"
-            err <= 0.05f -> "So close — off by $pct%"
-            err <= 0.10f -> "Good — off by $pct%"
-            else -> "Off by $pct% — check the flag"
+            err <= 0.02f -> L.t("Bullseye!", "Diana!")
+            err <= 0.05f -> L.t("So close — off by $pct%", "Gairebé — t'has desviat un $pct%")
+            err <= 0.10f -> L.t("Good — off by $pct%", "Bé — t'has desviat un $pct%")
+            else -> L.t("Off by $pct% — check the flag", "Desviat un $pct% — mira la bandera")
         }
         canvas.textCentered(msg, w / 2f, lineY + dp(110f), textPaint(Ui.INK, dp(22f)))
     }

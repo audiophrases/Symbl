@@ -203,7 +203,7 @@ abstract class BaseGameView(
         canvas.drawCircle(cx, cy, dp(58f), fillPaint(accent))
         canvas.textCentered(introGlyph(), cx, cy, textPaint(0xFFFFFFFF.toInt(), dp(56f)))
 
-        canvas.textCentered(title, cx, h * 0.46f, textPaint(Ui.INK, dp(34f)))
+        canvas.textCenteredFit(title, cx, h * 0.46f, textPaint(Ui.INK, dp(34f)), w - dp(40f))
         // instruction, wrapped
         val ins = textPaint(Ui.INK_SOFT, dp(18f), Ui.book, 0.03f)
         val lines = wrap(instruction(), ins, w - dp(64f))
@@ -213,7 +213,7 @@ abstract class BaseGameView(
         // level stepper, below the instruction text: − LEVEL n +
         val chipY = y + dp(18f)
         val chip = textPaint(accentDeep, dp(16f))
-        canvas.textCentered("LEVEL $level", cx, chipY, chip)
+        canvas.textCentered("${L.t("LEVEL", "NIVELL")} $level", cx, chipY, chip)
         levelMinusRect.set(cx - dp(110f), chipY - dp(22f), cx - dp(66f), chipY + dp(22f))
         levelPlusRect.set(cx + dp(66f), chipY - dp(22f), cx + dp(110f), chipY + dp(22f))
         val minusOn = level > 1
@@ -291,8 +291,12 @@ abstract class BaseGameView(
         val card = RectF(dp(28f), h * 0.20f, w - dp(28f), h * 0.66f)
         canvas.card(card, dp(28f), white, dp(8f))
 
-        canvas.textCentered(if (starsEarned >= 2) "Great work!" else if (starsEarned == 1) "Nice effort!" else "Keep going!",
-            w / 2f, card.top + dp(52f), textPaint(Ui.INK, dp(28f)))
+        val headline = when {
+            starsEarned >= 2 -> L.t("Great work!", "Molt bona feina!")
+            starsEarned == 1 -> L.t("Nice effort!", "Bon intent!")
+            else -> L.t("Keep going!", "Continua així!")
+        }
+        canvas.textCentered(headline, w / 2f, card.top + dp(52f), textPaint(Ui.INK, dp(28f)))
 
         // stars
         val scx = w / 2f; val scy = card.top + dp(130f)
@@ -305,19 +309,23 @@ abstract class BaseGameView(
         }
 
         val acc = (sessionQuality() * 100).toInt()
-        canvas.textCentered("$acc% accurate", w / 2f, card.top + dp(196f), textPaint(Ui.INK_SOFT, dp(19f), Ui.book))
+        canvas.textCentered(L.t("$acc% accurate", "$acc% d'encerts"), w / 2f, card.top + dp(196f), textPaint(Ui.INK_SOFT, dp(19f), Ui.book))
         val shownXp = (xpEarned * ease).toInt()
         canvas.textCentered("+$shownXp XP", w / 2f, card.top + dp(240f), textPaint(accentDeep, dp(26f)))
-        if (levelDelta > 0) canvas.textCentered("Level up! Now level ${level + levelDelta}", w / 2f, card.top + dp(282f), textPaint(Ui.GOOD, dp(17f)))
-        else if (levelDelta < 0) canvas.textCentered("Easing back to level ${level + levelDelta}", w / 2f, card.top + dp(282f), textPaint(Ui.INK_SOFT, dp(15f), Ui.book))
+        if (levelDelta > 0) canvas.textCentered(
+            L.t("Level up! Now level ${level + levelDelta}", "Puges de nivell! Ara nivell ${level + levelDelta}"),
+            w / 2f, card.top + dp(282f), textPaint(Ui.GOOD, dp(17f)))
+        else if (levelDelta < 0) canvas.textCentered(
+            L.t("Easing back to level ${level + levelDelta}", "Baixem al nivell ${level + levelDelta}"),
+            w / 2f, card.top + dp(282f), textPaint(Ui.INK_SOFT, dp(15f), Ui.book))
 
         // buttons
         replayRect.set(w / 2f - dp(150f), card.bottom + dp(28f), w / 2f - dp(10f), card.bottom + dp(86f))
         homeRect.set(w / 2f + dp(10f), card.bottom + dp(28f), w / 2f + dp(150f), card.bottom + dp(86f))
         canvas.card(replayRect, dp(29f), fillPaint(accent), dp(5f))
-        canvas.textCentered("Replay", replayRect.centerX(), replayRect.centerY(), textPaint(0xFFFFFFFF.toInt(), dp(19f)))
+        canvas.textCentered(L.t("Replay", "Repetir"), replayRect.centerX(), replayRect.centerY(), textPaint(0xFFFFFFFF.toInt(), dp(19f)))
         canvas.card(homeRect, dp(29f), fillPaint(Ui.withAlpha(Ui.INK, 22)), 0f)
-        canvas.textCentered("Home", homeRect.centerX(), homeRect.centerY(), textPaint(Ui.INK, dp(19f)))
+        canvas.textCentered(L.t("Home", "Inici"), homeRect.centerX(), homeRect.centerY(), textPaint(Ui.INK, dp(19f)))
     }
 
     // ------- touch -------

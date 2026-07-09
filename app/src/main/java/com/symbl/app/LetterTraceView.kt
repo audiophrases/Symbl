@@ -17,11 +17,13 @@ import kotlin.random.Random
  */
 class LetterTraceView(context: Context) : BaseGameView(context, "trace", Ui.LETTERS, Ui.LETTERS_DEEP) {
 
-    override val title = "Letter Trace"
+    override val title get() = L.t("Letter Trace", "Traça Lletres")
     override val totalTrials = 5
 
-    override fun instruction() =
-        "Trace the glowing letter with your finger, stroke by stroke. Follow the pulsing dot — feel the shape as you go."
+    override fun instruction() = L.t(
+        "Trace the glowing letter with your finger, stroke by stroke. Follow the pulsing dot — feel the shape as you go.",
+        "Resegueix la lletra amb el dit, traç a traç. Segueix el punt que batega — sent la forma mentre avances."
+    )
 
     private var glyph = 'b'
     private var strokes: List<List<FloatArray>> = emptyList()  // resampled [x,y] points per stroke
@@ -53,8 +55,8 @@ class LetterTraceView(context: Context) : BaseGameView(context, "trace", Ui.LETT
         lastHapticMark = 0
         layoutBox()
         strokes = LetterStrokes.glyphs[glyph]!!.map { resample(smooth(it)) }
-        val example = LetterStrokes.exampleWord[glyph]
-        if (example != null) Speaker.say("$glyph. as in $example")
+        val example = LetterStrokes.exampleFor(glyph)
+        if (example != null) Speaker.say(L.t("$glyph. as in $example", "$glyph. com a $example"))
         else Speaker.say(glyph.toString())
     }
 
@@ -168,8 +170,9 @@ class LetterTraceView(context: Context) : BaseGameView(context, "trace", Ui.LETT
     override fun drawTrial(canvas: Canvas) {
         layoutIfNeeded()
         val w = width.toFloat()
-        canvas.textCentered("Trace the ${if (glyph.isDigit()) "number" else "letter"}", w / 2f,
-            contentTop() + dp(40f), textPaint(Ui.INK, dp(22f)))
+        val heading = if (glyph.isDigit()) L.t("Trace the number", "Traça el nombre")
+                      else L.t("Trace the letter", "Traça la lletra")
+        canvas.textCentered(heading, w / 2f, contentTop() + dp(40f), textPaint(Ui.INK, dp(22f)))
         canvas.textCentered(glyph.toString(), w / 2f, contentTop() + dp(84f),
             textPaint(Ui.withAlpha(Ui.INK, 110), dp(34f)))
 
@@ -209,7 +212,9 @@ class LetterTraceView(context: Context) : BaseGameView(context, "trace", Ui.LETT
             canvas.drawLine(cur[0], cur[1], ax, ay, ap)
         }
 
-        canvas.textCentered("stroke ${strokeIdx + 1} of ${strokes.size}", w / 2f, box.bottom + dp(34f), softText)
+        canvas.textCentered(
+            L.t("stroke ${strokeIdx + 1} of ${strokes.size}", "traç ${strokeIdx + 1} de ${strokes.size}"),
+            w / 2f, box.bottom + dp(34f), softText)
     }
 
     private fun layoutIfNeeded() {
@@ -235,8 +240,9 @@ class LetterTraceView(context: Context) : BaseGameView(context, "trace", Ui.LETT
         for (s in strokes) drawPoly(canvas, s, 0, s.size - 1, donePaint)
         canvas.textCentered(glyph.toString(), w / 2f, contentTop() + dp(84f),
             textPaint(Ui.LETTERS_DEEP, dp(40f)))
-        val word = LetterStrokes.exampleWord[glyph]
-        if (word != null) canvas.textCentered("$glyph as in $word", w / 2f, box.bottom + dp(34f),
-            textPaint(Ui.LETTERS_DEEP, dp(22f)))
+        val word = LetterStrokes.exampleFor(glyph)
+        if (word != null) canvas.textCentered(
+            L.t("$glyph as in $word", "«$glyph» com a $word"),
+            w / 2f, box.bottom + dp(34f), textPaint(Ui.LETTERS_DEEP, dp(22f)))
     }
 }

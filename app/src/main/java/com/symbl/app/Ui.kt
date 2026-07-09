@@ -11,24 +11,77 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.view.View
 
-/** Shared palette + drawing helpers. Cream background, high contrast, dyslexia-friendly. */
+/**
+ * Shared palette + drawing helpers. Warm cream by default (reduces glare),
+ * with a dark theme and an optional OpenDyslexic typeface — call [apply]
+ * before building any screen.
+ */
 object Ui {
-    const val BG = 0xFFFAF4E8.toInt()          // warm cream (reduces glare vs pure white)
-    const val INK = 0xFF2B2B33.toInt()          // near-black ink
-    const val INK_SOFT = 0xFF6E6A5E.toInt()     // soft ink for subtitles
-    const val CARD = 0xFFFFFFFF.toInt()
-    const val CARD_EDGE = 0xFFEDE4D3.toInt()
-    const val LETTERS = 0xFFE8604C.toInt()      // coral — dyslexia track
-    const val LETTERS_DEEP = 0xFFC74A38.toInt()
-    const val NUMBERS = 0xFF1FA8A0.toInt()      // teal — dyscalculia track
-    const val NUMBERS_DEEP = 0xFF15807A.toInt()
-    const val GOLD = 0xFFF5B841.toInt()
-    const val GOOD = 0xFF43A860.toInt()
-    const val BAD = 0xFFD95757.toInt()
-    const val PURPLE = 0xFF7A6FF0.toInt()
+    var BG = 0xFFFAF4E8.toInt(); private set
+    var INK = 0xFF2B2B33.toInt(); private set
+    var INK_SOFT = 0xFF6E6A5E.toInt(); private set
+    var CARD = 0xFFFFFFFF.toInt(); private set
+    var CARD_EDGE = 0xFFEDE4D3.toInt(); private set
+    var LETTERS = 0xFFE8604C.toInt(); private set      // coral — dyslexia track
+    var LETTERS_DEEP = 0xFFC74A38.toInt(); private set
+    var NUMBERS = 0xFF1FA8A0.toInt(); private set      // teal — dyscalculia track
+    var NUMBERS_DEEP = 0xFF15807A.toInt(); private set
+    var GOLD = 0xFFF5B841.toInt(); private set
+    var GOOD = 0xFF43A860.toInt(); private set
+    var BAD = 0xFFD95757.toInt(); private set
+    var PURPLE = 0xFF7A6FF0.toInt(); private set
 
-    val heavy: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-    val book: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+    var heavy: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); private set
+    var book: Typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); private set
+
+    private var dysHeavy: Typeface? = null
+    private var dysBook: Typeface? = null
+
+    /** Re-reads theme + font settings. Call in every Activity before views are built. */
+    fun apply(context: Context) {
+        if (Store.dark) {
+            BG = 0xFF1B1A17.toInt()
+            INK = 0xFFEFE9DC.toInt()
+            INK_SOFT = 0xFFA9A294.toInt()
+            CARD = 0xFF2A2823.toInt()
+            CARD_EDGE = 0xFF3A372F.toInt()
+            LETTERS = 0xFFF0705C.toInt()
+            LETTERS_DEEP = 0xFFFF9A88.toInt()
+            NUMBERS = 0xFF27B6AD.toInt()
+            NUMBERS_DEEP = 0xFF5BD6CD.toInt()
+            GOLD = 0xFFF5C05C.toInt()
+            GOOD = 0xFF57C176.toInt()
+            BAD = 0xFFE86D6D.toInt()
+            PURPLE = 0xFF968CF5.toInt()
+        } else {
+            BG = 0xFFFAF4E8.toInt()
+            INK = 0xFF2B2B33.toInt()
+            INK_SOFT = 0xFF6E6A5E.toInt()
+            CARD = 0xFFFFFFFF.toInt()
+            CARD_EDGE = 0xFFEDE4D3.toInt()
+            LETTERS = 0xFFE8604C.toInt()
+            LETTERS_DEEP = 0xFFC74A38.toInt()
+            NUMBERS = 0xFF1FA8A0.toInt()
+            NUMBERS_DEEP = 0xFF15807A.toInt()
+            GOLD = 0xFFF5B841.toInt()
+            GOOD = 0xFF43A860.toInt()
+            BAD = 0xFFD95757.toInt()
+            PURPLE = 0xFF7A6FF0.toInt()
+        }
+        if (Store.dyslexicFont) {
+            if (dysHeavy == null) {
+                try {
+                    dysHeavy = Typeface.createFromAsset(context.assets, "fonts/OpenDyslexic-Bold.otf")
+                    dysBook = Typeface.createFromAsset(context.assets, "fonts/OpenDyslexic-Regular.otf")
+                } catch (_: Exception) { /* assets missing: keep system font */ }
+            }
+            heavy = dysHeavy ?: Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            book = dysBook ?: Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        } else {
+            heavy = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            book = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+    }
 
     fun withAlpha(color: Int, alpha: Int): Int = (color and 0x00FFFFFF) or (alpha shl 24)
 
@@ -68,6 +121,32 @@ fun textPaint(color: Int, size: Float, tf: Typeface = Ui.heavy, spacing: Float =
 fun Canvas.textCentered(text: String, x: Float, y: Float, p: Paint) {
     val off = (p.descent() + p.ascent()) / 2f
     drawText(text, x, y - off, p)
+}
+
+/** Like [textCentered], but shrinks the text size so it never exceeds maxWidth. */
+fun Canvas.textCenteredFit(text: String, x: Float, y: Float, p: Paint, maxWidth: Float) {
+    val tw = p.measureText(text)
+    if (tw > maxWidth && tw > 0f) {
+        val old = p.textSize
+        p.textSize = old * (maxWidth / tw)
+        textCentered(text, x, y, p)
+        p.textSize = old
+    } else {
+        textCentered(text, x, y, p)
+    }
+}
+
+/** Draws left-aligned text on a baseline, shrinking to fit maxWidth. */
+fun Canvas.textFit(text: String, x: Float, baselineY: Float, p: Paint, maxWidth: Float) {
+    val tw = p.measureText(text)
+    if (tw > maxWidth && tw > 0f) {
+        val old = p.textSize
+        p.textSize = old * (maxWidth / tw)
+        drawText(text, x, baselineY, p)
+        p.textSize = old
+    } else {
+        drawText(text, x, baselineY, p)
+    }
 }
 
 /** Rounded card with soft drop shadow. */

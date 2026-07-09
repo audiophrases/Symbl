@@ -1,16 +1,27 @@
 package com.symbl.app
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.util.Log
 import java.util.Locale
 
 /**
  * Text-to-speech wrapper. Voice is a central part of Symbl, so this is picky:
- * prefers the Google engine, then pins the highest-quality installed English
- * voice (instead of letting the engine pick per-utterance defaults, which
- * sounds inconsistent). The user can override the voice in Settings.
+ * prefers the Google engine, then picks the best voice for the app language.
+ *
+ * Android's TTS engine ships two tiers of voice per language: compact on-device
+ * ("-local") voices, and much more natural WaveNet-style neural voices that need
+ * a network round-trip ("-network", flagged isNetworkConnectionRequired). We
+ * can't embed a proprietary cloud engine (no redistributable SDK), but this one
+ * is reachable through the public Android TTS API — so when online, Symbl
+ * prefers it; if a network utterance ever fails (or connectivity drops mid-use),
+ * it falls back to the best offline voice automatically so speech never goes
+ * silent. The user's explicit voice pick (Settings > Voice) always wins over
+ * this default, and is remembered per language.
  */
 object Speaker {
     const val RATE_NORMAL = 1.0f
@@ -25,6 +36,9 @@ object Speaker {
     private var triedGoogle = false
     private var appCtx: Context? = null
     private val pending = ArrayList<Pair<String, Float>>()
+
+    private fun langCode() = if (Store.lang == "ca") "ca" else "en"
+    private fun locale() = if (Store.lang == "ca") Locale("ca", "ES") else Locale.US
 
     fun init(context: Context) {
         appCtx = context.applicationContext
@@ -53,8 +67,13 @@ object Speaker {
                     return@TextToSpeech
                 }
             }
-            t.language = Locale.US
-            applyBestVoice(t)
+            t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) {}
+                override fun onError(utteranceId: String?) = handleSpeechError(t)
+                override fun onError(utteranceId: String?, errorCode: Int) = handleSpeechError(t)
+            })
+            applyLanguage(t)
             ready = true
             synchronized(pending) {
                 pending.forEach { speakNow(it.first, it.second, flush = false) }
@@ -64,13 +83,48 @@ object Speaker {
         tts = instance
     }
 
-    /** Highest-quality installed English voice; user's saved choice wins if still present. */
+    /** A network voice just failed (offline, weak signal, etc.) — drop to the best offline voice so speech keeps working. */
+    private fun handleSpeechError(t: TextToSpeech) {
+        val v = try { t.voice } catch (_: Exception) { null }
+        if (v == null || !v.isNetworkConnectionRequired) return
+        Log.w("Symbl", "Network voice '${v.name}' failed — falling back to offline")
+        val offline = langVoices(t).firstOrNull { !it.isNetworkConnectionRequired }
+        if (offline != null) try { t.voice = offline } catch (_: Exception) {}
+    }
+
+    private fun applyLanguage(t: TextToSpeech) {
+        val result = t.setLanguage(locale())
+        if (result < TextToSpeech.LANG_AVAILABLE) {
+            Log.w("Symbl", "TTS language ${locale()} unavailable (code $result)")
+        }
+        applyBestVoice(t)
+    }
+
+    /** Call after Store.lang changes. */
+    fun onLanguageChanged() {
+        tts?.let { applyLanguage(it) }
+    }
+
+    /** Call after Store.preferNaturalVoice changes, to re-pick the default (explicit picks are untouched). */
+    fun refreshVoice() {
+        tts?.let { applyBestVoice(it) }
+    }
+
+    private fun hasInternet(): Boolean {
+        val ctx = appCtx ?: return false
+        val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        val net = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(net) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    /** User's saved explicit pick wins; otherwise prefer the natural network voice while online. */
     private fun applyBestVoice(t: TextToSpeech) {
-        val voices = englishVoices(t)
+        val voices = langVoices(t)
         if (voices.isEmpty()) return
-        val savedName = Store.voiceName
-        val saved = voices.firstOrNull { it.name == savedName }
-        val chosen = saved ?: voices.first()
+        val saved = voices.firstOrNull { it.name == Store.voiceName(langCode()) }
+        val chosen = saved ?: pickDefaultVoice(voices)
         try {
             t.voice = chosen
             Log.i("Symbl", "TTS voice=${chosen.name} quality=${chosen.quality} network=${chosen.isNetworkConnectionRequired}")
@@ -79,27 +133,31 @@ object Speaker {
         }
     }
 
-    private fun englishVoices(t: TextToSpeech): List<Voice> = try {
+    private fun pickDefaultVoice(voices: List<Voice>): Voice {
+        val network = voices.filter { it.isNetworkConnectionRequired }
+        val offline = voices.filter { !it.isNetworkConnectionRequired }
+        val wantsNatural = Store.preferNaturalVoice && hasInternet()
+        return (if (wantsNatural) network.firstOrNull() else null)
+            ?: offline.firstOrNull() ?: voices.first()
+    }
+
+    private fun langVoices(t: TextToSpeech): List<Voice> = try {
         (t.voices ?: emptySet())
-            .filter { it.locale.language == "en" }
+            .filter { it.locale.language == langCode() }
             .filter { !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) }
-            .sortedWith(
-                compareByDescending<Voice> { it.quality }
-                    .thenBy { it.isNetworkConnectionRequired }          // offline first: reliable + low latency
-                    .thenByDescending { it.locale == Locale.US }
-            )
+            .sortedByDescending { it.quality }
     } catch (_: Exception) { emptyList() }
 
     /** For the Settings voice picker. */
-    fun availableVoices(): List<Voice> = tts?.let { englishVoices(it) } ?: emptyList()
+    fun availableVoices(): List<Voice> = tts?.let { langVoices(it) } ?: emptyList()
 
     fun currentVoiceName(): String? = try { tts?.voice?.name } catch (_: Exception) { null }
 
     fun useVoice(v: Voice) {
         try {
             tts?.voice = v
-            Store.voiceName = v.name
-            say("Hi! I will be your voice.", RATE_NORMAL)
+            Store.setVoiceName(langCode(), v.name)
+            say(L.t("Hi! I will be your voice.", "Hola! Seré la teva veu."), RATE_NORMAL)
         } catch (e: Exception) {
             Log.w("Symbl", "useVoice failed", e)
         }

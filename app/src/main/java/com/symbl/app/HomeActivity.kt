@@ -10,6 +10,7 @@ import android.graphics.RectF
 import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsetsController
 import android.widget.ScrollView
 
 class HomeActivity : Activity() {
@@ -17,12 +18,13 @@ class HomeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Store.init(this); Sfx.init(this); Speaker.init(this); Haptics.init(this)
+        Store.init(this); Ui.apply(this); Sfx.init(this); Speaker.init(this); Haptics.init(this)
         home = HomeView(this)
         val scroll = ScrollView(this)
         scroll.isVerticalScrollBarEnabled = false
         scroll.addView(home)
         setContentView(scroll)
+        applyWindowTheme()
         scroll.setOnApplyWindowInsetsListener { _, insets ->
             home.topInset = insets.getInsets(android.view.WindowInsets.Type.statusBars()).top.toFloat()
             home.requestLayout()
@@ -30,8 +32,17 @@ class HomeActivity : Activity() {
         }
     }
 
+    private fun applyWindowTheme() {
+        window.decorView.setBackgroundColor(Ui.BG)
+        val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.insetsController?.setSystemBarsAppearance(if (Store.dark) 0 else light, light)
+    }
+
     override fun onResume() {
         super.onResume()
+        Ui.apply(this)
+        applyWindowTheme()
         home.invalidate()
     }
 
@@ -40,48 +51,75 @@ class HomeActivity : Activity() {
     }
 
     fun openSettings() {
-        val labels = arrayOf("Sounds", "Vibration", "Voice (text to speech)")
-        val values = booleanArrayOf(Store.sound, Store.haptics, Store.voice)
+        val labels = arrayOf(
+            L.t("Sounds", "Sons"),
+            L.t("Vibration", "Vibració"),
+            L.t("Voice (text to speech)", "Veu (text a veu)"),
+            L.t("Natural voice (uses internet)", "Veu natural (usa internet)"),
+            L.t("Dark theme", "Tema fosc"),
+            L.t("OpenDyslexic letters", "Lletres OpenDyslexic"),
+            "Català"
+        )
+        val values = booleanArrayOf(
+            Store.sound, Store.haptics, Store.voice, Store.preferNaturalVoice,
+            Store.dark, Store.dyslexicFont, L.ca
+        )
         AlertDialog.Builder(this)
-            .setTitle("Settings")
+            .setTitle(L.t("Settings", "Configuració"))
             .setMultiChoiceItems(labels, values) { _, which, checked ->
                 when (which) {
                     0 -> Store.sound = checked
                     1 -> Store.haptics = checked
                     2 -> Store.voice = checked
+                    3 -> { Store.preferNaturalVoice = checked; Speaker.refreshVoice() }
+                    4 -> { Store.dark = checked; onLookChanged() }
+                    5 -> { Store.dyslexicFont = checked; onLookChanged() }
+                    6 -> {
+                        Store.lang = if (checked) "ca" else "en"
+                        Speaker.onLanguageChanged()
+                        home.invalidate()
+                    }
                 }
             }
-            .setNeutralButton("Voice…") { _, _ -> openVoicePicker() }
-            .setPositiveButton("Done", null)
+            .setNeutralButton(L.t("Voice…", "Veu…")) { _, _ -> openVoicePicker() }
+            .setPositiveButton(L.t("Done", "Fet"), null)
             .show()
+    }
+
+    private fun onLookChanged() {
+        Ui.apply(this)
+        applyWindowTheme()
+        home.invalidate()
     }
 
     private fun openVoicePicker() {
         val voices = Speaker.availableVoices().take(10)
         if (voices.isEmpty()) {
             AlertDialog.Builder(this)
-                .setTitle("Voice")
-                .setMessage("No voices found. Install \"Speech Services by Google\" from the Play Store for the best voices.")
+                .setTitle(L.t("Voice", "Veu"))
+                .setMessage(L.t(
+                    "No voices found for this language. Install \"Speech Services by Google\" from the Play Store.",
+                    "No hi ha veus per a aquesta llengua. Instal·la \"Speech Services by Google\" des de la Play Store."))
                 .setPositiveButton("OK", null)
                 .show()
             return
         }
         val labels = voices.mapIndexed { i, v ->
             val quality = when {
-                v.quality >= 400 -> "natural"
-                v.quality >= 300 -> "good"
-                else -> "basic"
+                v.quality >= 400 -> L.t("natural", "natural")
+                v.quality >= 300 -> L.t("good", "bona")
+                else -> L.t("basic", "bàsica")
             }
-            val net = if (v.isNetworkConnectionRequired) " · needs internet" else ""
-            "Voice ${i + 1} · ${v.locale.toLanguageTag()} · $quality$net"
+            val net = if (v.isNetworkConnectionRequired) L.t(" · needs internet", " · cal internet") else ""
+            "${L.t("Voice", "Veu")} ${i + 1} · ${v.locale.toLanguageTag()} · $quality$net"
         }.toTypedArray()
         val current = voices.indexOfFirst { it.name == Speaker.currentVoiceName() }
         AlertDialog.Builder(this)
-            .setTitle("Pick a voice (tap to preview)")
+            .setTitle(L.t("Pick a voice (tap to preview)", "Tria una veu (toca per escoltar-la)"))
             .setSingleChoiceItems(labels, current) { _, which ->
                 Speaker.useVoice(voices[which])
             }
-            .setPositiveButton("Done", null)
+            .setPositiveButton(L.t("Done", "Fet"), null)
             .show()
     }
 }
@@ -125,21 +163,27 @@ class HomeView(context: Context) : View(context) {
         val hy = topInset + dp(24f)
         val logo = textPaint(Ui.INK, dp(40f), Ui.heavy, 0.02f).apply { textAlign = Paint.Align.LEFT }
         canvas.drawText("Symbl", margin, hy + dp(36f), logo)
-        // mirrored accent dot over the 'y'
         canvas.drawCircle(margin + dp(58f), hy + dp(4f), dp(5f), fillPaint(Ui.LETTERS))
 
         val sub = textPaint(Ui.INK_SOFT, dp(15f), Ui.book, 0.02f).apply { textAlign = Paint.Align.LEFT }
-        canvas.drawText("Train your letters & numbers", margin, hy + dp(64f), sub)
+        canvas.textFit(L.t("Train your letters & numbers", "Entrena les lletres i els nombres"),
+            margin, hy + dp(64f), sub, w - margin * 2 - dp(56f))
 
         // gear
         gearRect.set(w - dp(64f), hy, w - dp(16f), hy + dp(48f))
         canvas.drawCircle(gearRect.centerX(), gearRect.centerY(), dp(21f), fillPaint(Ui.withAlpha(Ui.INK, 16)))
         canvas.textCentered("⚙", gearRect.centerX(), gearRect.centerY(), textPaint(Ui.INK, dp(21f)))
 
-        // streak + xp chips
+        // streak + xp chips, laid out side by side
         val chipY = hy + dp(86f)
-        drawChip(canvas, margin, chipY, "🔥 ${Store.streak()} day streak", Ui.LETTERS)
-        drawChip(canvas, margin + dp(170f), chipY, "★ ${Store.xp()} XP", Ui.NUMBERS)
+        val streak = Store.streak()
+        val streakText = when {
+            !L.ca -> "🔥 $streak day streak"
+            streak == 1 -> "🔥 ratxa d'1 dia"
+            else -> "🔥 ratxa de $streak dies"
+        }
+        val right = drawChip(canvas, margin, chipY, streakText, Ui.LETTERS)
+        drawChip(canvas, right + dp(12f), chipY, "★ ${Store.xp()} XP", Ui.NUMBERS)
 
         // ---- sections + cards ----
         var currentTrack: Track? = null
@@ -147,19 +191,23 @@ class HomeView(context: Context) : View(context) {
         for (card in cards) {
             if (card.def.track != currentTrack) {
                 currentTrack = card.def.track
-                val label = if (currentTrack == Track.LETTERS) "LETTERS · READING" else "NUMBERS · MATH"
+                val label = if (currentTrack == Track.LETTERS)
+                    L.t("LETTERS · READING", "LLETRES · LECTURA")
+                else
+                    L.t("NUMBERS · MATH", "NOMBRES · CÀLCUL")
                 canvas.drawText(label, margin + dp(4f), card.rect.top - dp(16f), sectionPaint)
             }
             drawCard(canvas, card)
         }
     }
 
-    private fun drawChip(canvas: Canvas, x: Float, y: Float, text: String, color: Int) {
+    private fun drawChip(canvas: Canvas, x: Float, y: Float, text: String, color: Int): Float {
         val p = textPaint(Ui.INK, dp(14f), Ui.heavy, 0.02f)
         val tw = p.measureText(text)
         val r = RectF(x, y, x + tw + dp(28f), y + dp(34f))
         canvas.card(r, dp(17f), fillPaint(Ui.withAlpha(color, 26)), 0f)
         canvas.textCentered(text, r.centerX(), r.centerY(), p)
+        return r.right
     }
 
     private fun drawCard(canvas: Canvas, card: Card) {
@@ -173,16 +221,18 @@ class HomeView(context: Context) : View(context) {
         canvas.drawCircle(bx, by, dp(28f), fillPaint(Ui.withAlpha(card.def.accent, 34)))
         canvas.textCentered(card.def.glyph, bx, by, textPaint(card.def.deep, dp(26f)))
 
+        val textLeft = r.left + dp(88f)
+        val textMax = (r.right - dp(76f)) - textLeft
         val titleP = textPaint(Ui.INK, dp(19f), Ui.heavy, 0.02f).apply { textAlign = Paint.Align.LEFT }
-        canvas.drawText(card.def.title, r.left + dp(88f), by - dp(6f), titleP)
+        canvas.textFit(card.def.title, textLeft, by - dp(6f), titleP, textMax)
         val tagP = textPaint(Ui.INK_SOFT, dp(14f), Ui.book, 0.02f).apply { textAlign = Paint.Align.LEFT }
-        canvas.drawText(card.def.tagline, r.left + dp(88f), by + dp(18f), tagP)
+        canvas.textFit(card.def.tagline, textLeft, by + dp(18f), tagP, textMax)
 
         // level + stars
         val lvl = Store.level(card.def.id)
         val stars = Store.bestStars(card.def.id)
         val lp = textPaint(card.def.deep, dp(13f), Ui.heavy, 0.06f)
-        canvas.textCentered("LV $lvl", r.right - dp(38f), by - dp(12f), lp)
+        canvas.textCentered("${L.t("LV", "NV")} $lvl", r.right - dp(38f), by - dp(12f), lp)
         for (i in 0 until 3) {
             val sx = r.right - dp(56f) + i * dp(18f)
             canvas.drawPath(

@@ -84,7 +84,28 @@ object Store {
         get() = sp.getBoolean("set_voice", true)
         set(v) = sp.edit().putBoolean("set_voice", v).apply()
 
-    var voiceName: String?
-        get() = sp.getString("set_voice_name", null)
-        set(v) = sp.edit().putString("set_voice_name", v).apply()
+    /** "en" or "ca" (Catalan). */
+    var lang: String
+        get() = sp.getString("set_lang", "en") ?: "en"
+        set(v) = sp.edit().putString("set_lang", v).apply()
+
+    var dark: Boolean
+        get() = sp.getBoolean("set_dark", false)
+        set(v) = sp.edit().putBoolean("set_dark", v).apply()
+
+    var dyslexicFont: Boolean
+        get() = sp.getBoolean("set_dysfont", false)
+        set(v) = sp.edit().putBoolean("set_dysfont", v).apply()
+
+    /** Prefer the natural network TTS voice when online (falls back to offline automatically). */
+    var preferNaturalVoice: Boolean
+        get() = sp.getBoolean("set_natural_voice", true)
+        set(v) = sp.edit().putBoolean("set_natural_voice", v).apply()
+
+    /** Preferred TTS voice, remembered per language. */
+    fun voiceName(lang: String): String? = sp.getString("set_voice_name_$lang", null)
+
+    fun setVoiceName(lang: String, name: String?) {
+        sp.edit().putString("set_voice_name_$lang", name).apply()
+    }
 }
